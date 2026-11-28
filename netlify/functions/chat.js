@@ -122,46 +122,57 @@ exports.handler = async (event) => {
   contents.push({ role: "user", parts: [{ text: question }] });
 
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const models = process.env.GEMINI_MODEL
+      ? [process.env.GEMINI_MODEL]
+      : ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
 
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: RESUME_SYSTEM_PROMPT }] },
-        contents,
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 280
+    let lastStatus = 502;
+    let lastErr = "";
+
+    for (const model of models) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+      const geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: RESUME_SYSTEM_PROMPT }] },
+          contents,
+          generationConfig: {
+            temperature: 0.4,
+            maxOutputTokens: 280
+          }
+        })
+      });
+
+      if (!geminiRes.ok) {
+        lastStatus = geminiRes.status;
+        lastErr = await geminiRes.text();
+        if (lastStatus === 404 || lastStatus === 429 || lastStatus === 503) {
+          continue;
         }
-      })
-    });
+        return {
+          statusCode: lastStatus,
+          headers,
+          body: JSON.stringify({ error: "Gemini API error", details: lastErr.slice(0, 200) })
+        };
+      }
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text();
-      return {
-        statusCode: geminiRes.status,
-        headers,
-        body: JSON.stringify({ error: "Gemini API error", details: errText.slice(0, 200) })
-      };
-    }
-
-    const data = await geminiRes.json();
-    const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-
-    if (!answer) {
-      return {
-        statusCode: 502,
-        headers,
-        body: JSON.stringify({ error: "Empty response from Gemini" })
-      };
+      const data = await geminiRes.json();
+      const answer = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (answer) {
+        return {
+          statusCode: 200,
+          headers,
+          body: JSON.stringify({ answer, model })
+        };
+      }
     }
 
     return {
-      statusCode: 200,
+      statusCode: lastStatus,
       headers,
-      body: JSON.stringify({ answer })
+      body: JSON.stringify({ error: "Gemini models unavailable", details: lastErr.slice(0, 200) })
     };
   } catch (err) {
     return {
