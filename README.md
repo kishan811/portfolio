@@ -1,8 +1,8 @@
-# 🎬 KishanFlix | Kishan Shankar Singhal Portfolio
+# 🎬 Kishan Shankar Singhal | AI & Data Platforms
 
-> **Cinematic Netflix-Inspired Portfolio & Interactive AI Showcase**  
-> Built for **Senior Data Engineer & AI Platform Architect** — **Kishan Shankar Singhal**  
-> Direct site launch (zero gate screens), ready for **GitHub Pages** with zero build steps.
+> **Cinematic Netflix-Inspired Portfolio & Live Gemini AI Resume Assistant**  
+> Built for **Senior Data Engineer & AI Platform Architect** — **Kishan Shankar Singhal** (6.6+ Years Experience • IIIT Hyderabad M.Tech CSE)  
+> Hosted on **Netlify** (`/.netlify/functions/chat` + Gemini 2.5 Flash) & **GitHub Pages** with zero build steps.
 
 ---
 
