@@ -12,21 +12,12 @@
  * - Academic / College Projects Archived in Dedicated Section Below
  * - Personal Passions & Hobbies (Cricket, Stock Market, Smart Automation, AI Articles, Travel)
  * - The AI Studio Interactive Simulator (Vertex AI / Gemini 12-Column Grid Engine)
- * - Netflix-Style Detail Modal with Interactive Architecture Diagrams & Code
- * - "My List" LocalStorage Persistence & Real-Time Search
+ * - Netflix-Style Detail Modal with Interactive Architecture Diagrams & Metrics
+ * - Real-Time Search
  * - Web Audio API Synthesizer (Ta-Dum + 8-bit Retro Game Speech Blips)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-
-  // Shared "My List" (Bookmarks) state initialized early
-  let myList = [];
-  try {
-    const saved = localStorage.getItem('dataflix_my_list') || localStorage.getItem('kishanflix_my_list');
-    if (saved) myList = JSON.parse(saved);
-  } catch (e) {
-    myList = [];
-  }
 
   // =========================================================================
   // 1. DATA REPOSITORY: PRODUCTION ENTERPRISE & ARCHITECTURE SPECS
@@ -852,31 +843,6 @@ const SPOTLIGHT_DATA = {
 
   let currentSpotlightKey = 'data-studio';
 
-  function updateHeroListBtn(spotlightKey) {
-    const btnHeroList = document.getElementById('btn-hero-list');
-    const heroListIcon = document.getElementById('hero-list-icon');
-    const heroListLabel = document.getElementById('hero-list-label');
-    if (!btnHeroList) return;
-    const isSaved = Array.isArray(myList) && myList.includes(spotlightKey);
-    if (heroListIcon) {
-      if (isSaved) {
-        heroListIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#46d369" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-      } else {
-        heroListIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
-      }
-    }
-    if (heroListLabel) {
-      heroListLabel.textContent = isSaved ? 'In My List' : 'My List';
-    }
-    if (isSaved) {
-      btnHeroList.classList.add('in-list');
-      btnHeroList.setAttribute('title', 'Remove from My List');
-    } else {
-      btnHeroList.classList.remove('in-list');
-      btnHeroList.setAttribute('title', 'Add to My List');
-    }
-  }
-
   function updateHeroSpotlight(spotlightKey, isSilent = false) {
     const data = SPOTLIGHT_DATA[spotlightKey];
     if (!data) return;
@@ -900,7 +866,6 @@ const SPOTLIGHT_DATA = {
       }
     });
 
-    updateHeroListBtn(spotlightKey);
     if (!isSilent) {
       triggerAvatarSpeech(`Switched featured spotlight to "${data.title}"! Click "Architecture & Deep Dive" or any movie card below to inspect.`);
     }
@@ -1477,9 +1442,7 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
   const modalHighlights = document.getElementById('modal-highlights');
   const modalMetricsGrid = document.getElementById('modal-metrics-grid');
   const modalArchDiagram = document.getElementById('modal-arch-diagram');
-  const modalCodeSnippet = document.getElementById('modal-code-snippet');
   const btnModalPrimaryAction = document.getElementById('btn-modal-primary-action');
-  const btnModalBookmark = document.getElementById('btn-modal-bookmark');
 
   const modalTabs = document.querySelectorAll('.modal-tab');
   const modalPanes = document.querySelectorAll('.modal-tab-pane');
@@ -1537,9 +1500,6 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
     if (modalArchDiagram) {
       modalArchDiagram.innerHTML = data.archDiagram || '<p>Architecture diagram details</p>';
     }
-    if (modalCodeSnippet) {
-      modalCodeSnippet.textContent = data.code || '// Production code snippet';
-    }
 
     // Show live demo action ONLY for tiles where a live demo is genuinely possible
     if (btnModalPrimaryAction) {
@@ -1553,9 +1513,6 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
         btnModalPrimaryAction.classList.add('hidden');
       }
     }
-
-    updateModalBookmarkBtn(itemId);
-    updateHeroListBtn(currentSpotlightKey);
 
     modalTabs.forEach(t => t.classList.remove('active'));
     modalPanes.forEach(p => p.classList.remove('active'));
@@ -1612,7 +1569,7 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
 
   document.querySelectorAll('.movie-card, .edu-card').forEach(card => {
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.btn-round-add') || e.target.closest('.btn-round-like')) {
+      if (e.target.closest('.btn-round-like')) {
         return;
       }
       const modalId = card.getAttribute('data-modal');
@@ -1621,97 +1578,7 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
   });
 
   // =========================================================================
-  // 8. "MY LIST" (BOOKMARKS & LOCALSTORAGE)
-  // =========================================================================
-  const myListCountBadge = document.getElementById('my-list-count');
-  const myListContainer = document.getElementById('my-list-items-container');
-  const emptyListNotice = document.getElementById('empty-list-notice');
-
-  function saveMyList() {
-    try {
-      localStorage.setItem('dataflix_my_list', JSON.stringify(myList));
-      localStorage.setItem('kishanflix_my_list', JSON.stringify(myList));
-    } catch (e) {}
-    renderMyList();
-    updateHeroSpotlight(currentSpotlightKey, true);
-    updateHeroListBtn(currentSpotlightKey);
-  }
-
-  function toggleMyListItem(itemId) {
-    if (!itemId) return;
-    const index = myList.indexOf(itemId);
-    if (index === -1) {
-      myList.push(itemId);
-      triggerAvatarSpeech(`Added "${PROJECT_DATA[itemId]?.title || itemId}" to your list!`);
-    } else {
-      myList.splice(index, 1);
-      triggerAvatarSpeech(`Removed item from your list.`);
-    }
-    saveMyList();
-    updateModalBookmarkBtn(itemId);
-  }
-
-  function updateModalBookmarkBtn(itemId) {
-    if (!btnModalBookmark) return;
-    if (myList.includes(itemId)) {
-      btnModalBookmark.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46d369" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-      btnModalBookmark.setAttribute('title', 'Remove from My List');
-    } else {
-      btnModalBookmark.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
-      btnModalBookmark.setAttribute('title', 'Add to My List');
-    }
-  }
-
-  btnModalBookmark.addEventListener('click', () => {
-    if (activeModalItemId) toggleMyListItem(activeModalItemId);
-  });
-
-  document.getElementById('btn-hero-list').addEventListener('click', () => {
-    toggleMyListItem(currentSpotlightKey);
-  });
-
-  document.querySelectorAll('.btn-round-add').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const itemId = btn.getAttribute('data-item-id');
-      if (itemId) toggleMyListItem(itemId);
-    });
-  });
-
-  function renderMyList() {
-    myListCountBadge.textContent = myList.length;
-    myListContainer.innerHTML = '';
-
-    if (myList.length === 0) {
-      myListContainer.appendChild(emptyListNotice);
-      return;
-    }
-
-    myList.forEach(id => {
-      const data = PROJECT_DATA[id];
-      if (!data) return;
-
-      const card = document.createElement('div');
-      card.className = 'movie-card';
-      card.innerHTML = `
-        <div class="card-media">
-          <div class="card-bg-gradient gradient-ai"></div>
-          <div class="card-art-content">
-            <span class="card-category-tag">${data.category}</span>
-            <h3 class="card-title">${data.title}</h3>
-            <p class="card-preview-text">${data.desc}</p>
-          </div>
-        </div>
-      `;
-      card.addEventListener('click', () => openDetailModal(id));
-      myListContainer.appendChild(card);
-    });
-  }
-
-  renderMyList();
-
-  // =========================================================================
-  // 9. NAVBAR SCROLL EFFECT & REAL-TIME SEARCH
+  // 8. NAVBAR SCROLL EFFECT & REAL-TIME SEARCH
   // =========================================================================
   const mainNav = document.getElementById('main-nav');
   window.addEventListener('scroll', () => {
@@ -1759,8 +1626,7 @@ if (q.includes('ta') || q.includes('teaching assistant') || q.includes('discrete
     }
   });
 
-  // Initialize featured hero spotlight & My List on initial page load
+  // Initialize featured hero spotlight on initial page load
   updateHeroSpotlight('data-studio', true);
-  renderMyList();
 
 });
