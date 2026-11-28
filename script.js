@@ -1071,16 +1071,16 @@ const SPOTLIGHT_DATA = {
   });
 
   // Gemini AI Chat Proxy Endpoint (automatically works on Netlify; falls back to local Q&A otherwise)
-  const NETLIFY_CHAT_ENDPOINT = ''; // Optional: set to 'https://<your-site>.netlify.app/.netlify/functions/chat' for GitHub Pages
+  const NETLIFY_CHAT_ENDPOINT = 'https://portfolio-bwc3.netlify.app/.netlify/functions/chat';
   const chatHistory = [];
   let isChatLoading = false;
 
   function getChatEndpoint() {
-    if (NETLIFY_CHAT_ENDPOINT) return NETLIFY_CHAT_ENDPOINT;
     const host = (window.location && window.location.hostname) || '';
     if (host.includes('netlify.app') || host === 'localhost' || host === '127.0.0.1') {
       return '/.netlify/functions/chat';
     }
+    if (NETLIFY_CHAT_ENDPOINT) return NETLIFY_CHAT_ENDPOINT;
     return '';
   }
 
