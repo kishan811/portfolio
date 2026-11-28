@@ -124,7 +124,7 @@ exports.handler = async (event) => {
   try {
     const models = process.env.GEMINI_MODEL
       ? [process.env.GEMINI_MODEL]
-      : ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+      : ["gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
 
     let lastStatus = 502;
     let lastErr = "";
@@ -132,18 +132,26 @@ exports.handler = async (event) => {
     for (const model of models) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-      const geminiRes = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: RESUME_SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: {
-            temperature: 0.4,
-            maxOutputTokens: 280
-          }
-        })
-      });
+      let geminiRes;
+      try {
+        geminiRes = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(7000),
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: RESUME_SYSTEM_PROMPT }] },
+            contents,
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 280
+            }
+          })
+        });
+      } catch (fetchErr) {
+        lastStatus = 504;
+        lastErr = fetchErr.message || "Request timed out";
+        continue;
+      }
 
       if (!geminiRes.ok) {
         lastStatus = geminiRes.status;
