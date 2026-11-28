@@ -1070,8 +1070,70 @@ const SPOTLIGHT_DATA = {
     }
   });
 
-  // Comprehensive Knowledge Base & Q&A Matching Logic
-  function answerUserQuestion(questionRaw) {
+  // Gemini AI Chat Proxy Endpoint (automatically works on Netlify; falls back to local Q&A otherwise)
+  const NETLIFY_CHAT_ENDPOINT = ''; // Optional: set to 'https://<your-site>.netlify.app/.netlify/functions/chat' for GitHub Pages
+  const chatHistory = [];
+  let isChatLoading = false;
+
+  function getChatEndpoint() {
+    if (NETLIFY_CHAT_ENDPOINT) return NETLIFY_CHAT_ENDPOINT;
+    const host = (window.location && window.location.hostname) || '';
+    if (host.includes('netlify.app') || host === 'localhost' || host === '127.0.0.1') {
+      return '/.netlify/functions/chat';
+    }
+    return '';
+  }
+
+  // Dynamic Gemini AI Q&A with Local Knowledge Base Fallback
+  async function answerUserQuestion(questionRaw) {
+    const q = questionRaw.toLowerCase().trim();
+    if (!q || isChatLoading) return;
+
+    // Immediate UI shortcut for downloading resume PDF
+    if (q === 'download resume pdf' || q.includes('download resume')) {
+      window.open('Kishan_Singhal_DE.pdf', '_blank');
+      triggerAvatarSpeech("Opening my official resume PDF now! You can also click the Resume button in the navigation bar anytime.", true);
+      return;
+    }
+
+    const endpoint = getChatEndpoint();
+    if (endpoint && typeof fetch === 'function') {
+      isChatLoading = true;
+      if (typewriterTimeout) clearTimeout(typewriterTimeout);
+      if (speechCloud) speechCloud.classList.remove('minimized');
+      if (speechTextElem) speechTextElem.textContent = 'Thinking with Gemini AI...';
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: questionRaw.trim(),
+            history: chatHistory.slice(-4)
+          })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.answer) {
+            chatHistory.push({ role: 'user', text: questionRaw.trim() });
+            chatHistory.push({ role: 'model', text: data.answer });
+            isChatLoading = false;
+            triggerAvatarSpeech(data.answer, true);
+            return;
+          }
+        }
+      } catch (err) {
+        // Fall through to local resume knowledge base
+      }
+      isChatLoading = false;
+    }
+
+    answerUserQuestionStatic(questionRaw);
+  }
+
+  // Local Resume Knowledge Base Fallback
+  function answerUserQuestionStatic(questionRaw) {
     const q = questionRaw.toLowerCase().trim();
     if (!q) return;
 
